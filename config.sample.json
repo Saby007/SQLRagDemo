@@ -1,0 +1,31 @@
+{
+  "StorageAccount": {
+    "Name": "YOUR_STORAGE_ACCOUNT_NAME",
+    "TableName": "TelemetrySQLRAG",
+    "Region": "YOUR_REGION"
+  },
+  "AzureOpenAI": {
+    "Endpoint": "https://YOUR_AOAI_RESOURCE.openai.azure.com/",
+    "ChatModel": "gpt-4.1",
+    "EmbeddingModel": "text-embedding-3-large",
+    "ApiVersion": "2024-02-01",
+    "Region": "YOUR_AOAI_REGION"
+  },
+  "ResourceGroup": {
+    "Name": "YOUR_RESOURCE_GROUP",
+    "Subscription": "YOUR_SUBSCRIPTION_ID"
+  },
+  "DataBackend": {
+    "Type": "pandas",
+    "DuckDBPath": "telemetry.duckdb"
+  },
+  "QueryLimits": {
+    "MaxResultRows": 100,
+    "QueryTimeoutSeconds": 30
+  },
+  "DataGeneration": {
+    "DefaultRowCount": 100000,
+    "OutputFile": "telemetry_100k.jsonl",
+    "DateRangeDays": 30
+  }
+}

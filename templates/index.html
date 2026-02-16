@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Telemetry SQL RAG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0078D4;
+            --primary-dark: #006CBD;
+            --primary-light: #50A0E0;
+            --accent: #00BCF2;
+            --success: #107C10;
+            --warning: #FF8C00;
+            --danger: #D13438;
+            --bg-primary: #0D1117;
+            --bg-secondary: #161B22;
+            --bg-tertiary: #21262D;
+            --bg-card: #1C2128;
+            --bg-hover: #30363D;
+            --border-color: #30363D;
+            --text-primary: #F0F6FC;
+            --text-secondary: #8B949E;
+            --text-muted: #6E7681;
+            --shadow: 0 8px 24px rgba(0,0,0,0.4);
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .logo-text span {
+            color: var(--primary-light);
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-light);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Layout */
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 1.5rem;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-tertiary);
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title i {
+            color: var(--primary-light);
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        /* Chat Section */
+        .chat-section {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 140px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+            animation: messageIn 0.3s ease-out;
+        }
+
+        @keyframes messageIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .message-user .message-avatar {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        }
+
+        .message-assistant .message-avatar {
+            background: linear-gradient(135deg, #238636 0%, #2EA043 100%);
+        }
+
+        .message-content {
+            max-width: 75%;
+        }
+
+        .message-bubble {
+            padding: 0.875rem 1.125rem;
+            border-radius: var(--radius);
+            line-height: 1.5;
+        }
+
+        .message-user .message-bubble {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-assistant .message-bubble {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-sql {
+            margin-top: 0.75rem;
+            background: #0D1117;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0.875rem;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            color: #79C0FF;
+        }
+
+        .message-sql-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.375rem;
+        }
+
+        /* Chat Input */
+        .chat-input-section {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 0.875rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: none;
+            transition: all 0.2s ease;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.2);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            padding: 0.75rem 1.25rem;
+            border-radius: var(--radius);
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            padding: 0;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        /* Suggestions */
+        .suggestions-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .suggestion-item {
+            padding: 0.75rem 1rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .suggestion-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .suggestion-item i {
+            color: var(--primary-light);
+            margin-top: 2px;
+        }
+
+        /* SQL Panel */
+        .sql-panel {
+            background: #0D1117;
+            border-radius: var(--radius-sm);
+        }
+
+        .sql-textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #79C0FF;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            padding: 0.875rem;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .sql-textarea:focus {
+            outline: none;
+        }
+
+        .sql-actions {
+            padding: 0.5rem 0.875rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* Schema Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            max-width: 800px;
+            width: 100%;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-tertiary);
+        }
+
+        .modal-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            max-height: calc(80vh - 60px);
+        }
+
+        .schema-content {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* Loading */
+        .loading-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .header-stats {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+            
+            .main-container {
+                padding: 1rem;
+            }
+        }
+
+        /* Utility */
+        .text-success { color: var(--success); }
+        .text-warning { color: var(--warning); }
+        .text-danger { color: var(--danger); }
+        .text-primary { color: var(--primary-light); }
+        .text-muted { color: var(--text-muted); }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        
+        .badge-success {
+            background: rgba(16, 124, 16, 0.2);
+            color: #3FB950;
+        }
+        
+        .badge-info {
+            background: rgba(0, 120, 212, 0.2);
+            color: var(--primary-light);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="bi bi-wifi"></i>
+                </div>
+                <div class="logo-text">Network <span>SQL RAG</span></div>
+            </div>
+            
+            <div class="header-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="statRecords">-</div>
+                    <div class="stat-label">Records</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statBackend">-</div>
+                    <div class="stat-label">Backend</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value"><span class="badge badge-success"><i class="bi bi-circle-fill"></i> Ready</span></div>
+                    <div class="stat-label">Status</div>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" onclick="openSchemaModal()">
+                    <i class="bi bi-table"></i> Schema
+                </button>
+                <button class="btn btn-secondary" onclick="clearChat()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Clear
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Chat Section -->
+        <div class="card chat-section">
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state" id="emptyState">
+                    <i class="bi bi-chat-dots"></i>
+                    <h3>Ask anything about your network data</h3>
+                    <p>Try questions like "Which devices have poor Wi-Fi signal?" or "Show DNS failures by SSID"</p>
+                </div>
+            </div>
+            
+            <div class="chat-input-section">
+                <form id="chatForm" class="chat-input-wrapper">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Ask a question about network telemetry..."
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="btn btn-primary btn-icon" id="submitBtn">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Quick Suggestions -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="bi bi-lightbulb"></i>
+                        Suggested Questions
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="suggestions-grid" id="suggestions">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick SQL -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="bi bi-code-slash"></i>
+                        Run SQL Directly
+                    </div>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="sql-panel">
+                        <textarea 
+                            class="sql-textarea" 
+                            id="sqlInput" 
+                            placeholder="SELECT COUNT(*) FROM telemetry_data WHERE RSSI < -70"
+                        ></textarea>
+                        <div class="sql-actions">
+                            <button class="btn btn-secondary" onclick="runSQL()" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                                <i class="bi bi-play-fill"></i> Execute
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="bi bi-bar-chart"></i>
+                        Quick Queries
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <button class="suggestion-item" onclick="quickQuery('How many devices have poor RSSI (< -70)?')">
+                            <i class="bi bi-wifi-off"></i>
+                            <span>Poor Signal Count</span>
+                        </button>
+                        <button class="suggestion-item" onclick="quickQuery('Show ZIAState distribution')">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Zscaler Status</span>
+                        </button>
+                        <button class="suggestion-item" onclick="quickQuery('Top 5 offices by device count')">
+                            <i class="bi bi-building"></i>
+                            <span>Top Offices</span>
+                        </button>
+                        <button class="suggestion-item" onclick="quickQuery('How many devices have DNS failures?')">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span>DNS Failures</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Schema Modal -->
+    <div class="modal-overlay" id="schemaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="bi bi-table"></i>
+                    Data Schema
+                </div>
+                <button class="modal-close" onclick="closeSchemaModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <pre class="schema-content" id="schemaContent">Loading...</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        const chatMessages = document.getElementById('chatMessages');
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const emptyState = document.getElementById('emptyState');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadSuggestions();
+            loadSchema();
+            chatInput.focus();
+        });
+
+        // Load Stats
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/stats`);
+                const data = await res.json();
+                document.getElementById('statRecords').textContent = 
+                    data.row_count?.toLocaleString() || '0';
+                document.getElementById('statBackend').textContent = 
+                    (data.backend || 'pandas').charAt(0).toUpperCase() + (data.backend || 'pandas').slice(1);
+            } catch (e) {
+                console.error('Failed to load stats:', e);
+            }
+        }
+
+        // Load Suggestions
+        async function loadSuggestions() {
+            try {
+                const res = await fetch(`${API_BASE}/api/suggestions`);
+                const data = await res.json();
+                const container = document.getElementById('suggestions');
+                container.innerHTML = data.suggestions.slice(0, 8).map(s => `
+                    <div class="suggestion-item" onclick="useSuggestion('${s.replace(/'/g, "\\'")}')">
+                        <i class="bi bi-chat-left-text"></i>
+                        <span>${s}</span>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error('Failed to load suggestions:', e);
+            }
+        }
+
+        // Load Schema
+        async function loadSchema() {
+            try {
+                const res = await fetch(`${API_BASE}/api/schema`);
+                const data = await res.json();
+                document.getElementById('schemaContent').textContent = data.schema;
+            } catch (e) {
+                document.getElementById('schemaContent').textContent = 'Failed to load schema';
+            }
+        }
+
+        // Use suggestion
+        function useSuggestion(text) {
+            chatInput.value = text;
+            chatInput.focus();
+        }
+
+        // Quick query
+        function quickQuery(text) {
+            chatInput.value = text;
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+
+        // Add message
+        function addMessage(content, isUser, sql = null) {
+            if (emptyState) emptyState.style.display = 'none';
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isUser ? 'message-user' : 'message-assistant'}`;
+            
+            let sqlHtml = '';
+            if (sql) {
+                sqlHtml = `
+                    <div class="message-sql">
+                        <div class="message-sql-label">Generated SQL</div>
+                        ${escapeHtml(sql)}
+                    </div>
+                `;
+            }
+            
+            msgDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="bi ${isUser ? 'bi-person-fill' : 'bi-robot'}"></i>
+                </div>
+                <div class="message-content">
+                    <div class="message-bubble">${content}</div>
+                    ${sqlHtml}
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Add loading message
+        function addLoadingMessage() {
+            if (emptyState) emptyState.style.display = 'none';
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message message-assistant';
+            msgDiv.id = 'loadingMessage';
+            msgDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <div class="loading-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Remove loading message
+        function removeLoadingMessage() {
+            const loading = document.getElementById('loadingMessage');
+            if (loading) loading.remove();
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Submit form
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const question = chatInput.value.trim();
+            if (!question) return;
+
+            addMessage(question, true);
+            chatInput.value = '';
+            submitBtn.disabled = true;
+            addLoadingMessage();
+
+            try {
+                // Add timeout for long-running queries
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
+                
+                const res = await fetch(`${API_BASE}/api/query`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question }),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                
+                const data = await res.json();
+                removeLoadingMessage();
+                
+                if (data.error) {
+                    addMessage(`<span class="text-danger"><i class="bi bi-exclamation-circle"></i> Error:</span> ${data.error}`, false, data.sql);
+                } else {
+                    addMessage(data.response, false, data.sql);
+                }
+            } catch (e) {
+                removeLoadingMessage();
+                const errorMsg = e.name === 'AbortError' 
+                    ? 'Query timed out after 60 seconds' 
+                    : `Failed to process query: ${e.message}`;
+                addMessage(`<span class="text-danger"><i class="bi bi-exclamation-circle"></i> ${errorMsg}</span>`, false);
+                console.error('Query error:', e);
+            } finally {
+                submitBtn.disabled = false;
+                chatInput.focus();
+            }
+        });
+
+        // Run SQL
+        async function runSQL() {
+            const sql = document.getElementById('sqlInput').value.trim();
+            if (!sql) return;
+
+            addMessage(`<code>${sql}</code>`, true);
+            addLoadingMessage();
+
+            try {
+                const res = await fetch(`${API_BASE}/api/sql`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sql })
+                });
+                const data = await res.json();
+                removeLoadingMessage();
+
+                if (data.error) {
+                    addMessage(`<span class="text-danger">SQL Error:</span> ${data.error}`, false);
+                } else {
+                    const preview = data.results.slice(0, 5);
+                    const resultHtml = `
+                        <strong>${data.row_count} rows returned</strong><br><br>
+                        <div class="message-sql" style="margin-top: 0;">
+                            ${JSON.stringify(preview, null, 2)}
+                            ${data.row_count > 5 ? `\n\n... and ${data.row_count - 5} more rows` : ''}
+                        </div>
+                    `;
+                    addMessage(resultHtml, false);
+                }
+            } catch (e) {
+                removeLoadingMessage();
+                addMessage(`<span class="text-danger">Failed to execute SQL</span>`, false);
+            }
+        }
+
+        // Clear chat
+        function clearChat() {
+            chatMessages.innerHTML = '';
+            if (emptyState) {
+                emptyState.style.display = 'block';
+                chatMessages.appendChild(emptyState);
+            }
+        }
+
+        // Schema modal
+        function openSchemaModal() {
+            document.getElementById('schemaModal').classList.add('active');
+        }
+
+        function closeSchemaModal() {
+            document.getElementById('schemaModal').classList.remove('active');
+        }
+
+        // Close modal on outside click
+        document.getElementById('schemaModal').addEventListener('click', (e) => {
+            if (e.target.id === 'schemaModal') closeSchemaModal();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSchemaModal();
+            if (e.key === '/' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                chatInput.focus();
+            }
+        });
+    </script>
+</body>
+</html>
